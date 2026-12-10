@@ -1432,6 +1432,28 @@ var CloudDB = {
         cb(false, msg);
       });
   },
+  /* Hoc sinh tu doi mat khau (them boi Claude): xac thuc lai bang mat khau hien tai roi moi doi
+     mat khau Firebase Auth. Chi doi duoc mat khau cua CHINH tai khoan dang dang nhap. */
+  changeMyPassword:function(currentPw, newPw, cb){
+    if(!this.ready){ cb(false,'Cloud chưa được cấu hình.'); return; }
+    var user = this.auth.currentUser;
+    if(!user || !user.email){ cb(false,'Bạn chưa đăng nhập, hãy đăng nhập lại rồi thử lại.'); return; }
+    var cred;
+    try{ cred = firebase.auth.EmailAuthProvider.credential(user.email, currentPw); }
+    catch(e){ cb(false, (e && e.message) || 'Không xác thực được mật khẩu hiện tại.'); return; }
+    user.reauthenticateWithCredential(cred).then(function(){
+      return user.updatePassword(newPw);
+    }).then(function(){ cb(true); }).catch(function(e){
+      var code = e && e.code;
+      var msg = (code==='auth/wrong-password'||code==='auth/invalid-credential'||code==='auth/invalid-login-credentials')
+        ? 'Mật khẩu hiện tại không đúng.'
+        : (code==='auth/weak-password') ? 'Mật khẩu mới quá yếu (tối thiểu 6 ký tự).'
+        : (code==='auth/too-many-requests') ? 'Bạn đã thử quá nhiều lần, hãy chờ vài phút rồi thử lại.'
+        : (code==='auth/network-request-failed') ? 'Lỗi kết nối mạng, hãy thử lại.'
+        : ((e && e.message) || 'Không đổi được mật khẩu.');
+      cb(false, msg);
+    });
+  },
   fetchMyStudentDoc:function(studentUid, cb){
     if(!this.ready){ cb(false,'Cloud chưa được cấu hình.'); return; }
     this.db.collection('students').doc(studentUid).get().then(function(doc){
@@ -6479,6 +6501,47 @@ if(self._suppressAuthRoute) return;
     if(pct>=0.5) return {text:'→ Cần cố gắng thêm', cls:'badge-yellow'};
     return {text:'↓ Cần cải thiện', cls:'badge-red'};
   },
+  /* Hoc sinh tu doi mat khau (them boi Claude). */
+  submitChangePassword:function(e){
+    e.preventDefault();
+    var f = e.target;
+    var cur = f.currentPassword.value, np = f.newPassword.value, np2 = f.confirmPassword.value;
+    var self = this;
+    if(!cur){ this.showToast('Hãy nhập mật khẩu hiện tại.', 'error'); return false; }
+    if(np.length < 6){ this.showToast('Mật khẩu mới tối thiểu 6 ký tự.', 'error'); return false; }
+    if(np !== np2){ this.showToast('Hai lần nhập mật khẩu mới chưa giống nhau.', 'error'); return false; }
+    if(np === cur){ this.showToast('Mật khẩu mới phải khác mật khẩu hiện tại.', 'error'); return false; }
+    var student = this.state.user;
+    var btn = f.querySelector('button[type=submit]'); if(btn){ btn.disabled = true; btn.textContent = 'Đang đổi...'; }
+    function done(){
+      var db = DB.get();
+      var stu = db.students.find(function(s){return s.id===student.id;});
+      if(stu) stu.password = np;
+      student.password = np;
+      self.render();
+      self.showToast('🔒 Đã đổi mật khẩu! Lần đăng nhập sau hãy dùng mật khẩu mới.', 'success');
+    }
+    function fail(msg){
+      if(btn){ btn.disabled = false; btn.textContent = '🔒 Đổi mật khẩu'; }
+      self.showToast(msg || 'Không đổi được mật khẩu.', 'error');
+    }
+    if(!isCloudConfigured()){
+      var db0 = DB.get();
+      var stu0 = db0.students.find(function(s){return s.id===student.id;});
+      if(!stu0 || stu0.password !== cur){ fail('Mật khẩu hiện tại không đúng.'); return false; }
+      stu0.password = np; DB.save(); done();
+      return false;
+    }
+    CloudDB.changeMyPassword(cur, np, function(ok, msg){
+      if(!ok){ fail(msg); return; }
+      /* Cap nhat cot mat khau trong ho so de giao vien van xem duoc mat khau moi cua hoc sinh. */
+      CloudDB.saveStudentCloud(student.id, {password: np}, function(ok2, info){
+        if(!ok2 && window.console) console.warn('Không cập nhật được cột mật khẩu trong hồ sơ:', info);
+        done();
+      });
+    });
+    return false;
+  },
   saveStudentTarget:function(e){
     e.preventDefault();
     var f = e.target;
@@ -6553,9 +6616,23 @@ if(self._suppressAuthRoute) return;
     '</div>';
     var chartCard = '<div class="card"><h4 style="margin-top:0">📈 Tiến bộ theo thời gian (10 lần gần nhất)</h4>'+this.renderProfileLineChart(stats.timeline)+'</div>';
     var catCard = '<div class="card"><h4 style="margin-top:0">📊 Điểm trung bình theo môn/chứng chỉ</h4>'+this.renderProfileCatBars(stats.catStats)+'</div>';
+    var pwCard = '<div class="card">'+
+      '<h4 style="margin-top:0">🔒 Đổi mật khẩu</h4>'+
+      '<form onsubmit="return App.submitChangePassword(event)" autocomplete="off">'+
+        '<div class="form-row">'+
+          '<div><label>Mật khẩu hiện tại</label><input type="password" name="currentPassword" required autocomplete="current-password"></div>'+
+        '</div>'+
+        '<div class="form-row">'+
+          '<div><label>Mật khẩu mới</label><input type="password" name="newPassword" required minlength="6" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự"></div>'+
+          '<div><label>Nhập lại mật khẩu mới</label><input type="password" name="confirmPassword" required minlength="6" autocomplete="new-password"></div>'+
+        '</div>'+
+        '<div class="hint">Mật khẩu mới có hiệu lực từ lần đăng nhập sau. Giáo viên quản lý lớp vẫn xem được mật khẩu trong trang quản lý học sinh.</div>'+
+        '<button type="submit" class="btn btn-primary btn-sm" style="margin-top:10px">🔒 Đổi mật khẩu</button>'+
+      '</form>'+
+    '</div>';
     return ''+
       '<div class="topbar"><div><h2>🌟 Hồ sơ học tập</h2><div class="sub">Theo dõi tiến bộ luyện tập của '+esc(student.name)+'.</div></div></div>'+
-      statsGrid+targetCard+chartCard+catCard;
+      statsGrid+targetCard+chartCard+catCard+pwCard;
   },
 
   renderStudentResults:function(){
