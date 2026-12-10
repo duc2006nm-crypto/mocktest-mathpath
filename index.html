@@ -5991,7 +5991,7 @@ if(self._suppressAuthRoute) return;
       '</tr>';
     }).join('');
     return ''+
-      '<div class="topbar"><div><h2>Bài kiểm tra được giao</h2><div class="sub">Các bài kiểm tra chính thức giáo viên đã giao cho bạn.</div></div></div>'+
+      '<div class="topbar"><div><h2>Bài tập được giao</h2><div class="sub">Các bài kiểm tra chính thức giáo viên đã giao cho bạn.</div></div></div>'+
       '<div class="card">'+
       (list.length ? '<div class="table-wrap"><table><thead><tr><th>Đề thi</th><th>Thời gian mở/đóng</th><th>Trạng thái</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
         : '<div class="empty-state">Hiện chưa có bài kiểm tra chính thức nào được giao cho bạn. Hãy vào mục "Luyện thi thử" để tự luyện tập!</div>')+
@@ -6773,7 +6773,7 @@ if(self._suppressAuthRoute) return;
         ? [ ['studentPractice','🎯','Kho đề luyện tập'], ['studentMaterials','📁','Tài liệu học'], ['studentProfile','🌟','Hồ sơ học tập'] ]
         : [
             ['studentPractice','🎯','Luyện thi thử'],
-            ['studentAssignments','📋','Bài kiểm tra được giao'],
+            ['studentAssignments','📋','Bài tập được giao'],
             ['studentMaterials','📁','Tài liệu học'],
             ['studentResults','📊','Kết quả của tôi'],
             ['studentProfile','🌟','Hồ sơ học tập']
