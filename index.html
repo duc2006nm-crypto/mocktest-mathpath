@@ -2649,6 +2649,10 @@ if(self._suppressAuthRoute) return;
   },
 
   goto:function(view, params){
+    /* nhớ màn hình ngay trước khi vào làm bài / xem kết quả để nút Thoát, Quay lại về đúng chỗ đó */
+    var from = this.state.view;
+    if(view==='studentExam' && from!=='studentExam' && from!=='login') this.state.examFrom = {view:from, params:this.state.params||{}};
+    if(view==='studentResultDetail' && from!=='studentResultDetail') this.state.resultFrom = from==='studentExam' ? (this.state.examFrom||null) : {view:from, params:this.state.params||{}};
     this.state.view = view;
     this.state.params = params || {};
     this.state.loginError='';
@@ -5942,7 +5946,7 @@ if(self._suppressAuthRoute) return;
     var student = this.state.user;
     var testId = this.state.params.testId;
     var test = db.tests.find(function(t){return t.id===testId;});
-    if(!test) return '<div class="card">Không tìm thấy đề thi.</div>';
+    if(!test){ this.state.view='studentPractice'; this.state.params={}; return this.renderStudentPractice(); }
     var skillsInfo = this.getTestSkillBreakdown(test);
     if(!skillsInfo.length){
       return '<div class="card"><div class="empty-state">Đề này chưa gắn thẻ kỹ năng — hãy vào làm trọn đề.</div>'+
@@ -6145,8 +6149,13 @@ if(self._suppressAuthRoute) return;
     if(confirm('Thoát bài làm? Các câu trả lời đã lưu tạm — bạn có thể vào làm tiếp bất cứ lúc nào.')){
       if(this.examTimerInterval){ clearInterval(this.examTimerInterval); this.examTimerInterval=null; }
       this.stopExamGuard();
-      this.goto(target);
+      this.goBackTo(this.state.examFrom, target);
     }
+  },
+  goBackTo:function(from, fallback){
+    if(from && from.view && from.view.indexOf('student')===0 && from.view!=='studentExam'){ this.goto(from.view, from.params); return; }
+    var id = this.state.params.submissionId, sub = DB.get().submissions.find(function(x){return x.id===id;});
+    this.goto(fallback, sub ? {testId:sub.testId} : {});
   },
   /* ---- Chế độ "thi nghiêm túc" cho bài kiểm tra chính thức: yêu cầu toàn màn hình, cảnh
      báo khi rời tab/thoát toàn màn hình, chặn vài phím tắt hay dùng để gian lận. Chỉ áp dụng
@@ -6780,7 +6789,7 @@ if(self._suppressAuthRoute) return;
       : '';
     return ''+
       '<div class="topbar"><div><h2>'+categoryBadge(test.subject)+' '+esc(test.title)+resultSkillBadge+'</h2><div class="sub">'+(sub.assignmentId?'Bài kiểm tra chính thức':'Bài luyện tập tự do')+' · Nộp lúc '+fmtDateTime(sub.submitTime)+'</div></div>'+
-      '<button class="btn btn-outline" onclick="App.goto(\''+backTarget+'\',{testId:\''+test.id+'\'})">← Quay lại</button></div>'+
+      '<button class="btn btn-outline" onclick="App.goBackTo(App.state.resultFrom,\''+backTarget+'\')">← Quay lại</button></div>'+
       celebrateHtml+
       '<div class="card">'+scoreBox+'</div>'+
       qBlocks;
