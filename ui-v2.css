@@ -226,3 +226,54 @@ html.mp .mp-map .mp-match{border-bottom:1px solid var(--border);padding:10px 0;m
 html.mp .mp-map .mp-match .qtext{flex:1 1 130px;}
 html.mp .mp-map .mp-match select{flex:0 0 140px;}
 @media(max-width:1000px){html.mp .mp-map{grid-template-columns:1fr;gap:10px;}html.mp .mp-map .l{position:static;}}
+
+/* ===== bổ sung 27/12: gọn, trực quan, mượt hơn ===== */
+html.mp .mp-sn{display:none;}
+html.mp .qcard .qmeta{align-items:center;}
+html.mp .qcard .qmeta .tag-pill{margin:0;line-height:1.7;min-height:0;}
+html.mp input[type=date]{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1.5px solid #CBD3E1;border-radius:var(--radius-input);background:#fff;color:var(--text);}
+/* tìm nhanh ở trang chủ */
+html.mp .mp-quick{position:relative;margin:4px 0 6px;max-width:640px;}
+html.mp .mp-quick input{width:100%;padding:13px 16px;border-radius:14px;}
+html.mp .mp-qres{display:grid;gap:4px;}
+html.mp .mp-qres:not(:empty){margin-top:6px;padding:8px;border:1px solid var(--border);border-radius:14px;background:#fff;box-shadow:0 10px 26px rgba(34,40,58,.1);}
+html.mp .mp-qres button{display:flex;align-items:center;gap:8px;text-align:left;border:0;background:none;font:inherit;font-size:15px;color:var(--text);padding:9px 10px;border-radius:10px;cursor:pointer;}
+html.mp .mp-qres button:hover,html.mp .mp-qres button:focus-visible{background:var(--secondary-light);}
+/* chọn phần luyện */
+html.mp .mp-parts{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:16px;}
+html.mp .mp-parts .category-card{min-height:0;padding:14px 16px;display:flex;flex-direction:column;gap:3px;}
+html.mp .mp-parts .mp-all{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;background:var(--secondary-light);}
+html.mp .mp-parts .mp-all .icon{grid-row:1/3;margin:0;font-size:34px;}
+html.mp .mp-parts .mp-all .name,html.mp .mp-parts .mp-all .count{margin:0;}
+html.mp .mp-parts .mp-all .mp-best{grid-column:1/-1;}
+html.mp .mp-pd{font-size:15px;color:var(--text);line-height:1.4;}
+html.mp .mp-best{position:relative;margin-top:auto;padding-top:9px;font-size:13px;color:#15803D;}
+html.mp .mp-best::before{content:"";position:absolute;left:0;right:0;top:3px;height:4px;border-radius:4px;background:var(--gray-light);}
+html.mp .mp-best span{position:absolute;left:0;top:3px;height:4px;border-radius:4px;background:var(--success);}
+/* nút chọn A B C dưới tranh */
+html.mp .mp-abc{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;max-width:700px;}
+html.mp .mp-abc .choice-row,html.mp body.role-student .shell-focus.mp-x .mp-abc .choice-row{justify-content:center;font-weight:700;margin:0;min-height:48px;}
+/* danh sách đề: hai cột trên màn hình rộng, chỉ vẽ phần đang thấy */
+html.mp .practice-test-card{content-visibility:auto;contain-intrinsic-size:auto 130px;}
+@media(min-width:1180px){
+  html.mp .card:has(>.practice-test-card){display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;}
+  html.mp .card:has(>.practice-test-card)>:not(.practice-test-card){grid-column:1/-1;margin-bottom:0;}
+  html.mp .card>.practice-test-card{margin:0;}
+}
+html.mp .category-card,html.mp .practice-test-card{transition:transform .15s,box-shadow .15s;}
+@media(hover:hover){html.mp .category-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(34,40,58,.1);}}
+@media(prefers-reduced-motion:reduce){html.mp *,html.mp *::before,html.mp *::after{animation-duration:.01ms !important;transition-duration:.01ms !important;}}
+html.mp .mp-retry{border:0;border-radius:8px;background:var(--secondary-dark);color:#fff;font:inherit;font-weight:700;padding:5px 12px;cursor:pointer;}
+@media(max-width:860px){
+  html.mp .mp-ln{display:none;} html.mp .mp-sn{display:inline;}
+  html.mp .app-toast:not(:has(~ .shell-focus)){top:62px;bottom:auto;left:12px;right:12px;max-width:none;}
+  html.mp .mp-parts{grid-template-columns:repeat(2,1fr);gap:10px;}
+  html.mp .mp-parts .category-card{padding:12px;}
+  html.mp .mp-find .mp-chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px;} html.mp .mp-chip{flex:0 0 auto;}
+  /* bảng kết quả/bài giao của học sinh thành thẻ */
+  html.mp body.role-student .shell:not(.shell-focus) .table-wrap table,html.mp body.role-student .shell:not(.shell-focus) .table-wrap tbody{display:block;min-width:0;}
+  html.mp body.role-student .shell:not(.shell-focus) .table-wrap thead{display:none;}
+  html.mp body.role-student .shell:not(.shell-focus) .table-wrap tr{display:block;border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff;}
+  html.mp body.role-student .shell:not(.shell-focus) .table-wrap td{display:block;border:0;padding:3px 0;}
+  html.mp body.role-student .shell:not(.shell-focus) .table-wrap td .btn{width:100%;justify-content:center;margin-top:6px;}
+}

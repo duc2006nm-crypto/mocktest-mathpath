@@ -14,7 +14,7 @@
     });
   }
   try{
-    fetch('co-hinh.json?v=2').then(function(r){return r.ok?r.json():null;}).then(function(j){ IMG=j; sizeImgs(); }).catch(function(){});
+    fetch('co-hinh.json?v=3').then(function(r){return r.ok?r.json():null;}).then(function(j){ IMG=j; sizeImgs(); }).catch(function(){});
     new MutationObserver(function(){ if(!imgT) imgT=setTimeout(sizeImgs,0); }).observe(document.getElementById('app'),{childList:true,subtree:true});
   }catch(e){}
   var m=/[?&]ui=(cu|moi)\b/.exec(location.search); if(m) ls('mpui',m[1]);
@@ -163,6 +163,7 @@
     body.addEventListener('focusin',function(e){ setCur(e.target); }); body.addEventListener('click',function(e){ setCur(e.target); });
     $$('[id^=wa_count_]',body).forEach(reword);
     $$('textarea',body).forEach(function(t){ if(test.subject!=='literature') t.spellcheck=false; });
+    safe('nút chữ cái',function(){ letters(cards,qs); });
     show(Math.min(st.sec,secs.length-1),true);
   }
   function setCur(t){
@@ -371,7 +372,50 @@
     chips(cs[0],[['','Tất cả ('+cards.length+')'],['no','❌ Câu sai ('+cnt('no')+')'],['bl','⬜ Chưa làm ('+cnt('bl')+')'],['ok','✅ Câu đúng ('+cnt('ok')+')']],function(v){fk=v;});
     if(cs[1]) chips(cs[1],[['','Mọi phần']].concat(secs.map(function(s){return [s.key,esc(s.label)];})),function(v){fs2=v;});
     cards[0].parentNode.insertBefore(F,cards[0]);
+    var lc={}; qs.forEach(function(q,i){lc[q.id]=cards[i];}); safe('nút chữ cái',function(){ letters(lc,qs); });
+    var one=$('.main>.card>.stat-card:only-child'); if(one&&$('.main>.celebrate-card')) one.parentNode.style.display='none';
   }
+
+
+  /* ================= BỔ SUNG 27/12 ================= */
+  var PD={
+    pet:{reading:{1:'Biển báo, tin nhắn, email',2:'Ghép người với bài phù hợp',3:'Bài đọc dài, 4 lựa chọn',4:'Điền câu vào bài đọc',5:'Chọn từ đúng',6:'Tự điền một từ'},writing:{1:'Email theo ghi chú',2:'Article hoặc story'},listening:{1:'Chọn tranh A, B, C',2:'Hội thoại ngắn',3:'Điền thông tin còn thiếu',4:'Phỏng vấn'},speaking:{1:'Hỏi đáp về bản thân',2:'Miêu tả ảnh',3:'Thảo luận và lựa chọn',4:'Nêu ý kiến'}},
+    ielts:{writing:{1:'Tả biểu đồ, bản đồ, quy trình',2:'Bài luận 250 từ'},listening:{1:'Hội thoại đời sống',2:'Một người nói',3:'Thảo luận học tập',4:'Bài giảng'},speaking:{1:'Hỏi đáp về bản thân',2:'Nói một mình 1–2 phút',3:'Thảo luận sâu'}}
+  };
+  function partDesc(t,sk,p){
+    if(t.subject==='ielts'&&sk==='reading'){ var q=(t.questions||[]).find(function(x){return x.skill==='reading'&&String(x.part)===String(p);}), m=q&&/Reading Passage \d+: "([^"]+)"/.exec(q.content||''); return m?m[1]:''; }
+    if(t.subject==='pet'){ if(/IELTS/i.test(t.title||'')) return ''; var n=(App.getTestSkillBreakdown(t).find(function(x){return x.skill===sk;})||{parts:[]}).parts.length, std={reading:6,writing:2,listening:4,speaking:4}; if(n!==std[sk]) return ''; }
+    return (((PD[t.subject]||{})[sk]||{})[p])||'';
+  }
+  function buildPicker(){
+    var t=DB.get().tests.find(function(x){return x.id===App.state.params.testId;}), g=$('.main .category-grid'); if(!t||!g) return;
+    g.classList.add('mp-parts');
+    $$('.category-card',g).forEach(function(c){
+      var m=/openPracticeTimeModal\('[^']*','([^']+)',(\w+)\)/.exec(c.getAttribute('onclick')||''); if(!m) return;
+      var n=$('.count',c), b=/Cao nhất (\d+)%/.exec(n.textContent), d=m[2]==='null'?'':partDesc(t,m[1],m[2]);
+      if(m[2]==='null') c.classList.add('mp-all'); else if(d) n.parentNode.insertBefore(el('div','mp-pd',esc(d)),n);
+      if(b||/Đã làm \d/.test(n.textContent)){ c.classList.add('mp-done'); n.innerHTML=esc(n.textContent.replace(/ · (Cao nhất \d+%|Đã làm \d+ lần)/,'')); c.appendChild(el('div','mp-best',b?'<span style="width:'+Math.min(100,+b[1])+'%"></span><b>✓ Cao nhất '+b[1]+'%</b>':'<b>✓ Đã làm</b>')); }
+    });
+  }
+  /* đáp án chỉ là chữ cái (chọn tranh A, B, C): nút lớn nằm ngang thay cho "A. A" */
+  function letters(cards,qs){
+    qs.forEach(function(q){ if(q.type!=='mc'||!q.choices||q.choices.length>5||!q.choices.every(function(c,i){return String(c).trim()===String.fromCharCode(65+i);})) return;
+      var c=cards[q.id]; if(!c) return; var L=$$('.choice-row',c); if(L.length!==q.choices.length) return;
+      var w=el('div','mp-abc'); L[0].parentNode.insertBefore(w,L[0]);
+      L.forEach(function(r,i){ w.appendChild(r); var k=document.createTreeWalker(r,NodeFilter.SHOW_TEXT), n; while((n=k.nextNode())){ var z=String.fromCharCode(65+i); if(n.nodeValue.indexOf(z+'. '+z)>=0){ n.nodeValue=n.nodeValue.replace(z+'. '+z,z); break; } } });
+    });
+  }
+  function emptyCta(){ var e=$('.main .empty-state'); if(!e||$('button',e)) return; e.appendChild(document.createElement('br')); var b=el('button','btn btn-primary','Chọn đề để luyện ngay'); b.type='button'; b.style.marginTop='16px'; b.onclick=function(){ App.goto('studentPractice'); }; e.appendChild(b); }
+  function quickFind(main,before){
+    var T=DB.get().tests.filter(function(t){return t.isPractice;}); if(T.length<12) return;
+    var w=el('div','mp-quick'), i=el('input'), o=el('div','mp-qres'); i.type='text'; i.placeholder='🔍 Tìm nhanh đề thi, ví dụ: PET 20, phân số…'; i.setAttribute('aria-label','Tìm nhanh đề thi'); w.appendChild(i); w.appendChild(o); before.parentNode.insertBefore(w,before);
+    var N=T.map(function(t){ var c=typeof categoryBadge==='function'?categoryBadge(t.subject).replace(/<[^>]*>/g,''):''; return {t:t,s:norm(t.title+' '+c)}; });
+    i.oninput=function(){ var q=norm(i.value).split(/\s+/).filter(Boolean); if(!q.length){ o.innerHTML=''; return; }
+      var R=N.filter(function(x){ return q.every(function(z){ return /^\d+$/.test(z)?new RegExp('(^|\\D)'+z).test(x.s):x.s.indexOf(z)>=0; }); }).sort(function(a,b){ var e=function(x){ return q.every(function(z){ return !/^\d+$/.test(z)||new RegExp('(^|\\D)'+z+'(\\D|$)').test(x.s); })?0:1; }; return e(a)-e(b)||a.t.title.localeCompare(b.t.title,'vi',{numeric:true}); });
+      o.innerHTML=''; R.slice(0,8).forEach(function(x){ var b=el('button','',(typeof categoryBadge==='function'?categoryBadge(x.t.subject):'')+' <b>'+esc(x.t.title)+'</b>'); b.type='button'; b.onclick=function(){ App.goto('studentPractice',{category:x.t.subject}); var f=$('.mp-find input'); if(f){ f.value=x.t.title; f.oninput(); } }; o.appendChild(b); });
+      if(!R.length) o.appendChild(el('div','hint','Không có đề nào khớp.')); else if(R.length>8) o.appendChild(el('div','hint','Còn '+(R.length-8)+' đề khác. Gõ thêm để thu hẹp.')); };
+  }
+  wrap('onExamAudioError',function(o,a){ var r=o.apply(null,a); safe('lỗi file nghe',function(){ var f=$('#examAudioFallback'), au=$('#examAudioEl'); if(!f||!au||App.state.role!=='student') return; f.innerHTML='⚠️ Chưa tải được file nghe. Em kiểm tra mạng rồi bấm '; var b=el('button','mp-retry','Tải lại'); b.type='button'; b.onclick=function(){ f.classList.add('hidden'); au.load(); }; f.appendChild(b); }); return r; });
 
   /* ================= TRANG HỌC SINH ================= */
   function resumeBox(){
@@ -394,6 +438,7 @@
     if(!p.category){
       var g=$('.category-grid',main), r=safe('làm tiếp',resumeBox); if(!g) return;
       if(r) g.parentNode.insertBefore(r,g);
+      safe('tìm nhanh',function(){ quickFind(main,g); });
       var g2=el('div','category-grid'), en=[], ot=[];
       $$('.category-card',g).forEach(function(c){ var m=/category:'([^']+)'/.exec(c.getAttribute('onclick')||''), i=m?ENG.indexOf(m[1]):-1; if(i>=0) en.push([i,c]); else ot.push(c); });
       if(en.length&&ot.length){ en.sort(function(a,b){return a[0]-b[0];}).forEach(function(x){g.appendChild(x[1]);}); ot.forEach(function(c){g2.appendChild(c);}); g.parentNode.insertBefore(el('h3','mp-h','Tiếng Anh'),g); g.after(el('h3','mp-h','Toán và các môn khác'),g2); }
@@ -456,7 +501,7 @@
   function buildFrame(){
     var sb=$('.shell:not(.shell-focus)>.sidebar'); if(!sb) return;
     var br=$('.brand small',sb); if(br) br.textContent='Luyện thi Starters, Movers, Flyers, KET, PET, IELTS, Toán tư duy và các môn học';
-    $$('nav a',sb).forEach(function(a){ var t=a.textContent.trim(), i=t.indexOf(' '); a.innerHTML='<span class="mp-ic">'+esc(t.slice(0,i))+'</span><span>'+esc(t.slice(i+1))+'</span>'; a.setAttribute('role','button'); a.tabIndex=0; });
+    $$('nav a',sb).forEach(function(a){ var t=a.textContent.trim(), i=t.indexOf(' '); var nm=t.slice(i+1), sn={'Luyện thi thử':'Luyện thi','Bài tập được giao':'Bài giao','Tài liệu học':'Tài liệu','Kết quả của tôi':'Kết quả','Hồ sơ học tập':'Hồ sơ','Lớp học & Học sinh':'Học sinh','Danh sách đề thi':'Đề thi','Chấm bài & Kết quả':'Chấm bài'}[nm]||nm; a.innerHTML='<span class="mp-ic">'+esc(t.slice(0,i))+'</span><span class="mp-ln">'+esc(nm)+'</span><span class="mp-sn">'+esc(sn)+'</span>'; a.setAttribute('aria-label',nm); a.setAttribute('role','button'); a.tabIndex=0; });
     $$('.category-card').forEach(function(c){ c.tabIndex=0; c.setAttribute('role','button'); });
     var u=App.state.user||{}, top=el('div','mp-mtop','<b>'+esc(u.name||u.username||'')+(App.state.role==='student'?' · 💎 '+(u.credits||0):'')+'</b><button type="button">Đăng xuất</button>');
     top.lastChild.onclick=function(){ App.logout(); }; sb.parentNode.parentNode.insertBefore(top,sb.parentNode);
@@ -489,6 +534,8 @@
     if(v==='studentExam'){ safe('phòng thi',buildExam); if(keep){ var na=$('#examAudioEl'); if(na){ na.replaceWith(keep.a); if(keep.play) keep.a.play(); } } }
     else if(v==='studentResultDetail') safe('kết quả',buildResult);
     else if(v==='studentPractice') safe('luyện tập',buildPractice);
+    else if(v==='studentSkillPicker') safe('chọn phần',buildPicker);
+    else if(v==='studentResults'||v==='studentAssignments') safe('trang trống',emptyCta);
     else if(v==='teacherTests') safe('danh sách đề',buildTests);
     else if(v==='teacherGradeDetail') safe('chấm bài',buildGrade);
   };
