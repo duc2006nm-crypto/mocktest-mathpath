@@ -14,7 +14,7 @@
     });
   }
   try{
-    fetch('co-hinh.json?v=1').then(function(r){return r.ok?r.json():null;}).then(function(j){ IMG=j; sizeImgs(); }).catch(function(){});
+    fetch('co-hinh.json?v=2').then(function(r){return r.ok?r.json():null;}).then(function(j){ IMG=j; sizeImgs(); }).catch(function(){});
     new MutationObserver(function(){ if(!imgT) imgT=setTimeout(sizeImgs,0); }).observe(document.getElementById('app'),{childList:true,subtree:true});
   }catch(e){}
   var m=/[?&]ui=(cu|moi)\b/.exec(location.search); if(m) ls('mpui',m[1]);
@@ -360,7 +360,8 @@
     });
     var box='<div class="mp-res">'+Object.keys(S).map(function(k){ var o=S[k], x='';
       if(test.subject==='ielts'&&o.n===40&&(k==='listening'||k==='reading')) x='<div class="hint">Band ước tính: <b style="display:inline;font-size:inherit">'+band(k==='listening'?BL:BR,o.ok)+'</b></div>';
-      if(test.subject==='ielts'&&App._aiBand) x+=App._aiBand(k,qs,sub);
+      if(test.subject==='ielts'&&App._aiBand){ App._mpPet=false; x+=App._aiBand(k,qs,sub); }
+      if(test.subject==='pet'&&!/IELTS/i.test(test.title||'')&&App._petHint){ if((k==='reading'&&o.n===32)||(k==='listening'&&o.n===25)) x+=App._petHint(k,o.ok,o.n); else if(k==='writing'||k==='speaking'){ App._mpPet=true; x+=App._aiBand(k,qs,sub); App._mpPet=false; } }
       return '<div>'+(k==='all'?'Kết quả':skillIcon(k)+' '+skillLabel(k))+(o.n?'<b>'+o.ok+'/'+o.n+' câu đúng</b>':'<b>'+(+o.pt.toFixed(2))+'/'+o.max+' điểm</b>')+x+'</div>'; }).join('')+'</div>';
     var F=el('div','card'); F.innerHTML=box+'<div class="mp-find"><div class="mp-chips"></div></div>'+(secs.length>1?'<div class="mp-chips"></div>':'');
     var cs=$$('.mp-chips',F), fk='', fs2='';
