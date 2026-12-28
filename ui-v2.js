@@ -14,7 +14,7 @@
     });
   }
   try{
-    fetch('co-hinh.json?v=4').then(function(r){return r.ok?r.json():null;}).then(function(j){ IMG=j; sizeImgs(); }).catch(function(){});
+    fetch('co-hinh.json?v=5').then(function(r){return r.ok?r.json():null;}).then(function(j){ IMG=j; sizeImgs(); }).catch(function(){});
     new MutationObserver(function(){ if(!imgT) imgT=setTimeout(sizeImgs,0); }).observe(document.getElementById('app'),{childList:true,subtree:true});
   }catch(e){}
   var m=/[?&]ui=(cu|moi)\b/.exec(location.search); if(m) ls('mpui',m[1]);
@@ -380,6 +380,7 @@
 
   /* ================= BỔ SUNG 27/12 ================= */
   var PD={
+    flyers:{listening:{1:'Tìm đúng người trong tranh',2:'Nghe và điền thông tin',3:'Ghép tên với tranh',4:'Chọn tranh A, B, C',5:'Màu sắc và từ cần viết'},reading:{1:'Chọn từ đúng với câu tả',2:'Chọn câu trả lời trong hội thoại',3:'Điền từ vào truyện, chọn tên truyện',4:'Chọn từ đúng (ngữ pháp)',5:'Đọc truyện, viết 1–4 từ',6:'Tự điền một từ'},writing:{7:'Kể chuyện theo ba tranh, từ 20 từ'},speaking:{1:'Tìm điểm khác nhau giữa hai tranh',2:'Hỏi và trả lời theo thẻ thông tin',3:'Kể chuyện theo năm tranh',4:'Nói về bản thân'}},
     ket:{reading:{1:'Biển báo, tin nhắn, email',2:'Ghép câu hỏi với ba người',3:'Bài đọc dài, 3 lựa chọn',4:'Chọn từ đúng',5:'Tự điền một từ'},writing:{6:'Email ngắn, từ 25 từ',7:'Kể chuyện theo ba tranh'},listening:{1:'Chọn tranh A, B, C',2:'Điền thông tin còn thiếu',3:'Hội thoại dài',4:'Năm đoạn ngắn',5:'Ghép người với thông tin'},speaking:{1:'Hỏi đáp về bản thân',2:'Nói về năm bức tranh'}},
     pet:{reading:{1:'Biển báo, tin nhắn, email',2:'Ghép người với bài phù hợp',3:'Bài đọc dài, 4 lựa chọn',4:'Điền câu vào bài đọc',5:'Chọn từ đúng',6:'Tự điền một từ'},writing:{1:'Email theo ghi chú',2:'Article hoặc story'},listening:{1:'Chọn tranh A, B, C',2:'Hội thoại ngắn',3:'Điền thông tin còn thiếu',4:'Phỏng vấn'},speaking:{1:'Hỏi đáp về bản thân',2:'Miêu tả ảnh',3:'Thảo luận và lựa chọn',4:'Nêu ý kiến'}},
     ielts:{writing:{1:'Tả biểu đồ, bản đồ, quy trình',2:'Bài luận 250 từ'},listening:{1:'Hội thoại đời sống',2:'Một người nói',3:'Thảo luận học tập',4:'Bài giảng'},speaking:{1:'Hỏi đáp về bản thân',2:'Nói một mình 1–2 phút',3:'Thảo luận sâu'}}

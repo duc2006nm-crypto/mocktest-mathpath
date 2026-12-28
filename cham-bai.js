@@ -294,6 +294,16 @@
     if(/something about/i.test(q.content||'')) c.push({t:'Nói ít nhất ba câu',s:w>=25?'ok':w>=14?'maybe':'no'});
     return c;
   }
+  /* ---------- Flyers: truyện ba tranh (thi thật tối đa 5 điểm) và bốn phần nói ---------- */
+  function flyWriting(M,q,text){ var r=ketWriting(M,q,text); r.overall=(+((r.ratio||0)*5).toFixed(1))+' / 5'; return r; }
+  function flySpeakChecks(q,t){
+    var c=[], p=String(q.part), K=q.picKeys||[], n=K.filter(function(k){ return new RegExp('\\b('+k+')','i').test(t); }).length;
+    if(p==='1'){ var m=(t.match(/\b(but|in (the )?(first|second|other|my|your) picture|in picture (1|2|one|two))\b/gi)||[]).length; if(K.length) c.push({t:(q.chkLabel||'Ý đã nói')+': khoảng '+n+'/'+K.length,s:n>=K.length-1?'ok':n>=2?'maybe':'no'}); c.push({t:'So sánh cả hai tranh (In picture 1 …, but in picture 2 …)',s:m>=3?'ok':m?'maybe':'no'}); }
+    else if(K.length) c.push({t:(q.chkLabel||'Ý đã nói')+': '+n+'/'+K.length,s:n>=K.length-1?'ok':n>=2?'maybe':'no'});
+    if(/ask the examiner/i.test(q.content||'')) c.push({t:'Dùng câu hỏi (What, Where, How, Does …)',s:(t.match(/\b(what|where|when|who|how|which|does|do|did|is|are|has|can)\b/gi)||[]).length>=4?'ok':'maybe'});
+    if(p==='4'&&/tell me about/i.test(q.content||'')) c.push({t:'Nói ít nhất ba câu',s:words(t).length>=20?'ok':words(t).length>=12?'maybe':'no'});
+    return c;
+  }
   /* thang Cambridge English: nội suy theo bảng quy đổi điểm luyện tập của B1 Preliminary */
   var CES={reading:[[0,82],[5,102],[13,120],[23,140],[29,160],[32,170]],writing:[[0,82],[10,102],[16,120],[24,140],[34,160],[40,170]],listening:[[0,82],[5,102],[11,120],[18,140],[23,160],[25,170]],speaking:[[0,82],[7,102],[12,120],[18,140],[27,160],[30,170]]};
   function ces(k,raw){ return Math.max(102,Math.round(lin(CES[k],raw))); }
@@ -302,7 +312,7 @@
   function kces(k,raw){ return Math.max(82,Math.round(lin(KCS[k],raw))); }
   function kcesLevel(x){ return x>=140?'mức B1, đạt loại A':x>=133?'mức A2, đạt loại B':x>=120?'mức A2, đạt loại C':x>=100?'mức A1, chưa đạt A2':'dưới A1'; }
   function cesLevel(x){ return x>=160?'mức B2, đạt loại Distinction':x>=153?'mức B1, đạt loại Merit':x>=140?'mức B1, đạt loại Pass':x>=120?'mức A2, chưa đạt B1':'dưới A2'; }
-  var CORE={ketWriting:ketWriting,ketSpeakChecks:ketSpeakChecks,kces:kces,kcesLevel:kcesLevel,AG:AG,petWriting:petWriting,petSpeakChecks:petSpeakChecks,hits:hits,notesOf:notesOf,samplesOf:samplesOf,ces:ces,cesLevel:cesLevel,load:load,predict:predict,writing:writing,speaking:speaking,topic:topic,sampleOf:sampleOf,words:words};
+  var CORE={flyWriting:flyWriting,flySpeakChecks:flySpeakChecks,ketWriting:ketWriting,ketSpeakChecks:ketSpeakChecks,kces:kces,kcesLevel:kcesLevel,AG:AG,petWriting:petWriting,petSpeakChecks:petSpeakChecks,hits:hits,notesOf:notesOf,samplesOf:samplesOf,ces:ces,cesLevel:cesLevel,load:load,predict:predict,writing:writing,speaking:speaking,topic:topic,sampleOf:sampleOf,words:words};
   if(typeof module!=='undefined'&&module.exports){ module.exports=CORE; return; }
 
   /* ================= GẮN VÀO TRANG ================= */
@@ -320,6 +330,7 @@
   function lvl(t){ return t.subject==='ielts'||t.subject==='pet'?t.subject:'low'; }
   function isPet(t,q){ return t.subject==='pet'&&!/IELTS/i.test(t.title||'')&&!(q&&q.minWords>=140); }
   function isKet(t){ return t.subject==='ket'; }
+  function isFly(t){ return t.subject==='flyers'; }
   function q25(x){ return Math.round(x*4)/4; }
   function pack(q,r,ratio,extra){ var mx=Number(q.points)||1, b={}; r.criteria.forEach(function(c,i){b['c'+i]=Math.round(c.score/c.max*100);}); return Object.assign({score:q25(ratio*mx),maxPoints:mx,breakdown:b,issues:[],grammarIssues:[],offline:false},extra); }
   function run(test,sub){
@@ -332,9 +343,9 @@
     });
     if(!W.length&&!S.length) return Promise.resolve();
     return model().then(function(M){
-      var J=W.map(function(x){ var r=isPet(test,x.q)?petWriting(M,x.q,x.t):isKet(test)?ketWriting(M,x.q,x.t):writing(M,x.q,lvl(test),x.t); return lt(x.t).then(function(g){ D[x.q.id]=pack(x.q,r,r.ratio,{wordCount:words(x.t).length,grammarIssues:gop(AG(x.t),g||[]),offline:!g,rub:r}); }); });
+      var J=W.map(function(x){ var r=isPet(test,x.q)?petWriting(M,x.q,x.t):isKet(test)?ketWriting(M,x.q,x.t):isFly(test)&&x.q.picKeys?flyWriting(M,x.q,x.t):writing(M,x.q,lvl(test),x.t); return lt(x.t).then(function(g){ D[x.q.id]=pack(x.q,r,r.ratio,{wordCount:words(x.t).length,grammarIssues:gop(AG(x.t),g||[]),offline:!g,rub:r}); }); });
       if(S.length){ var r=speaking(M,S,lvl(test)); J.push(lt(S.map(function(x){return x.t;}).join('\n\n'),true).then(function(g){
-        S.forEach(function(x,i){ var it=r.items[i]; if(isPet(test,x.q)) it.checks=petSpeakChecks(x.q,x.t); else if(isKet(test)) it.checks=ketSpeakChecks(x.q,x.t); var m=GradingEngine.computeSpeakingMetrics(x.t,x.d); D[x.q.id]=pack(x.q,r,it.ratio,{wordCount:m.wordCount,wpm:Math.round(m.wpm),fillerCount:m.fillerCount,grammarIssues:i?[]:(g||[]),offline:!g,rub:i?{kind:'speaking',more:true,item:it,criteria:[]}:Object.assign({},r,{items:null,item:it})}); });
+        S.forEach(function(x,i){ var it=r.items[i]; if(isPet(test,x.q)) it.checks=petSpeakChecks(x.q,x.t); else if(isKet(test)) it.checks=ketSpeakChecks(x.q,x.t); else if(isFly(test)){ it.checks=flySpeakChecks(x.q,x.t); if(x.q.picKeys&&it.checks[0]&&it.checks[0].s==='no'){ var z0=/ 0\/\d+$/.test(it.checks[0].t); it.ratio*=z0?0.4:0.7; it.comment=z0?'Máy chưa thấy câu trả lời đúng nội dung đề hỏi.':'Còn thiếu nhiều ý đề yêu cầu. '+it.comment; } } var m=GradingEngine.computeSpeakingMetrics(x.t,x.d); D[x.q.id]=pack(x.q,r,it.ratio,{wordCount:m.wordCount,wpm:Math.round(m.wpm),fillerCount:m.fillerCount,grammarIssues:i?[]:(g||[]),offline:!g,rub:i?{kind:'speaking',more:true,item:it,criteria:[]}:Object.assign({},r,{items:null,item:it})}); });
       })); }
       return Promise.all(J);
     });
