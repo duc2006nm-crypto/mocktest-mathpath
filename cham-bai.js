@@ -132,7 +132,7 @@
     var few=n<min*0.5?0.45+n/min:1, warn=[];
     C=C.map(function(c){ var v=c[1]*(few<1?Math.min(1,few):1); if(!eng) v=Math.min(v,ie?2:0.5); return {name:c[0],score:ie?clamp(Math.round(v),n?1:0,9):clamp(r5(v),0,5),max:mx,comment:c[2]}; });
     if(!eng) warn.push('Phần lớn bài không phải tiếng Anh hoặc sai chính tả nhiều nên máy không chấm được chắc chắn.');
-    if(cpR>0.35){ warn.push('⚠️ '+Math.round(cpR*100)+'% bài trùng với bài mẫu. Điểm không phản ánh sức viết của em; giáo viên cần xem lại.'); C.forEach(function(c){c.score=Math.min(c.score,ie?3:1);}); }
+    if(cpR>(n<60?0.8:0.35)){ /* thư KET rất ngắn: câu thông dụng dễ trùng ngẫu nhiên */ warn.push('⚠️ '+Math.round(cpR*100)+'% bài trùng với bài mẫu. Điểm không phản ánh sức viết của em; giáo viên cần xem lại.'); C.forEach(function(c){c.score=Math.min(c.score,ie?3:1);}); }
     if(cpT>0.3) warn.push('Nhiều câu chép lại đề. Hãy diễn đạt lại bằng lời của em.');
     return finish('writing',level,C,warn,tip,n);
   }
@@ -245,11 +245,64 @@
     } else if(p==='4') c.push({t:'Nêu lí do hoặc ví dụ',s:/\b(because|so|for example|since|such as|if|when|that's why)\b/i.test(t)?'ok':'no'});
     return c;
   }
+  /* ---------- KET (A2 Key): từng ý của email, từng tranh của câu chuyện ---------- */
+  var KX={time:/\b(\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day|week|weekend|month|morning|afternoon|evening|after|before|january|february|march|april|may|june|july|august|september|october|november|december|summer|winter|spring|autumn|when)\b/i,
+    place:/\b(?:at|in|near|next to|outside|opposite|behind|under|on|to|from|by|inside|between|in front of)\s+(?!(?:[Mm]on|[Tt]ues|[Ww]ednes|[Tt]hurs|[Ff]ri|[Ss]atur|[Ss]un)day|[Jj]anuary|[Ff]ebruary|[Mm]arch|[Aa]pril|[Mm]ay\b|[Jj]une|[Jj]uly|[Aa]ugust|[Ss]eptember|[Oo]ctober|[Nn]ovember|[Dd]ecember|(?:the|this) (?:morning|afternoon|evening|weekend|week|end|moment|same time)|[Cc]hristmas)(?:(?:the|my|a|an|your|our|his|her|their|this)\b|[A-Z][a-z]+|home|school|work)/,meetAt:/\b(?:meet|see you|see each other|wait|come|how about|what about|be|good place)\b[^.!?\n]{0,60}?\b(?:at|in|near|next to|outside|opposite|behind|under|on|to|from|by|inside|between|in front of)\s+(?!(?:[Mm]on|[Tt]ues|[Ww]ednes|[Tt]hurs|[Ff]ri|[Ss]atur|[Ss]un)day|[Jj]anuary|[Ff]ebruary|[Mm]arch|[Aa]pril|[Mm]ay\b|[Jj]une|[Jj]uly|[Aa]ugust|[Ss]eptember|[Oo]ctober|[Nn]ovember|[Dd]ecember|(?:the|this) (?:morning|afternoon|evening|weekend|week|end|moment|same time)|[Cc]hristmas)(?:(?:the|my|a|an|your|our|his|her|their|this)\b|[A-Z][a-z]+|home|school|work)/i,sorry:/\b(sorry|afraid|apolog\w+|forgive)\b/i,thank:/\b(thanks?|thank you)\b/i,
+    ask:/\?|\b(please|can you|could you|would you|let me know|tell me)\b/i,sug:/\b(how about|what about|could|should|why don't|let's|shall|can|bring|need|buy|try|maybe|better)\b/i};
+  function ketNeed(b,t){
+    var l=b.toLowerCase(), R=[];
+    if(/sorry|apolog/.test(l)) R.push(KX.sorry); if(/\bthank/.test(l)) R.push(KX.thank);
+    if(/\b(ask|invite|offer)\b/.test(l)) R.push(KX.ask); if(/\bwhen\b|what time|another time|how long/.test(l)) R.push(KX.time);
+    if(/\bwhere\b|place|direction/.test(l)) R.push(/\bwhere\b[^.]*\b(meet|wait)|to meet/.test(l)?KX.meetAt:KX.place); if(/\bwhy\b|reason/.test(l)) R.push(/\b(because|since|so|as|have to|has to|had to|need|want|'ve got|have got|have a|it's|isn't|can't)\b/i); if(/travel|get there|transport/.test(l)) R.push(/\b(by (bus|car|bike|bicycle|train|taxi|motorbike|plane|boat)|walk|cycle|drive|ride|on foot|take (a|the))\b/i); if(/suggest|advi[cs]e|bring|will do/.test(l)) R.push(/will do/.test(l)?/\b(i'll|i will|i can|i'm going to|let me)\b/i:KX.sug);
+    return R.length?R.filter(function(r){return r.test(t);}).length/R.length:null;
+  }
+  function ketWriting(M,q,text){
+    var c=String(q.content||''), w=words(text).length, story=/pictures?\b/i.test(c)&&/story/i.test(c), sq=Object.assign({},q), chk=[], tip=[], off=false;
+    sq.noOff=true;
+    var r=writing(M,sq,'low',text), C=r.criteria, by={}; C.forEach(function(x){by[x.name]=x;});
+    if(!w||r.warn.some(function(x){return /không phải tiếng Anh/.test(x);})) return r;
+    var con=by.Content.score, org=by.Organisation.score, no, mb;
+    if(story){
+      if(q.picKeys&&q.picKeys.length){ q.picKeys.forEach(function(k,i){ var g=String(k).split(';').map(function(x){return new RegExp('\\b('+x+')','i').test(text);}); chk.push({t:'Tranh '+(i+1),s:g[0]&&g[1]!==false?'ok':g[0]?'maybe':'no'}); });
+        off=chk.filter(function(x){return x.s==='no';}).length>=2; }
+      var p=past(text), nl=(text.match(/\b(one (day|morning|evening|night|afternoon|\w+ (day|morning|evening|night))|last \w+|on (mon|tues|wednes|thurs|fri|satur|sun)day|that (day|night|morning|evening|afternoon|weekend)|luckily|suddenly|then|after|before|when|while|later|finally|in the end|at last|next|soon|first|yesterday)\b/gi)||[]).length;
+      chk.push({t:'Kể bằng thì quá khứ',s:p>0.6?'ok':p>0.4?'maybe':'no'},{t:'Từ nối (one day, then, suddenly, in the end …)',s:nl>=2?'ok':nl?'maybe':'no'});
+      if(p<=0.4) by.Language.score=clamp(r5(by.Language.score-0.5),0.5,5); if(!nl) org-=0.5;
+    } else {
+      var B=bullets(c), S=sents(text), body=S.filter(function(x){return words(x).length>2;}).length;
+      if(!B.length) B=grab(/([^\n.?!"”:]{6,140}\?)/g,c).map(function(m){return m[1].trim();}).filter(function(x){return words(x).length>1;}).slice(0,4);
+      B.forEach(function(b){ var v=ketNeed(b,text), h=hits(b,text), k=h.n>0&&h.h>0, z=v===null?(k||body>=B.length?1:0.5):v<1&&k?Math.max(v,0.5):v; chk.push({t:'“'+b.replace(/[.]$/,'')+'”',s:z>=1?'ok':z>0?'maybe':'no'}); });
+      if(B.length>=3&&body<B.length-1) chk.forEach(function(x,i){ if(x.s==='ok'&&i>=body) x.s='maybe'; });
+      var tk=hits(c+' '+sampleOf(q.explanation),text); off=w>=12&&tk.n>=4&&(tk.h<1||(tk.h<2&&chk.some(function(x){return x.s==='no';})));
+      var g=/^\s*(dear|hi|hello|hey|[a-z]+,)/i.test(text), e=/\b(best wishes|love|yours|regards|see you|bye|take care|cheers|write (back )?soon|from|best|thanks|thank you|all the best)\b[^.?!]{0,40}$/i.test(text.trim());
+      chk.push({t:'Lời chào (Hi/Dear + tên)',s:g?'ok':'no'},{t:'Lời kết và kí tên',s:e?'ok':'no'}); if(!g||!e) org-=0.5;
+    }
+    var nb=chk.filter(function(x){return !/^(Lời|Từ nối|Kể)/.test(x.t);}); no=nb.filter(function(x){return x.s==='no';}); mb=nb.filter(function(x){return x.s==='maybe';});
+    if(off){ con=Math.min(con,1); org=Math.min(org,2); by.Language.score=Math.min(by.Language.score,2.5); if(!r.next.some(function(x){return /lạc đề/.test(x);})) r.next.unshift('Bài có vẻ lạc đề: '+(story?'chưa kể nội dung của ba tranh.':'hầu như không nhắc tới nội dung đề hỏi.')); }
+    else con-=no.length*1.5+mb.length*(story?0.5:0.25);
+    if(no.length&&!off) tip.push('Bổ sung phần còn thiếu: '+no.map(function(x){return x.t;}).join('; ')+'.');
+    by.Content.score=clamp(r5(con),w>=10&&!off?0.5:0,5); by.Organisation.score=clamp(r5(org),0.5,5);
+    var sum=C.reduce(function(a,x){return a+x.score;},0); r.ratio=sum/15; r.overall=(+sum.toFixed(1))+' / 15'; r.checks=chk; r.genre=story?'Story':'Email'; r.next=(off?r.next:tip.concat(r.next.filter(function(x){return !/^Có thể còn thiếu ý/.test(x);}))).slice(0,4);
+    by.Content.comment=off?'Bài chưa trả lời đúng đề.':no.length?'Còn thiếu '+no.length+' ý đề yêu cầu.':mb.length?'Máy chưa thấy rõ '+mb.length+' ý, em xem mục 🔶 ở trên.':'Trả lời đủ các yêu cầu của đề.';
+    return r;
+  }
+  function ketSpeakChecks(q,t){
+    var c=[], p=/Pictures:\s*([^\n]+)/i.exec(q.content||''), w=words(t).length;
+    if(p){ var L=p[1].replace(/\.$/,'').split(','), n=L.filter(function(x){ return words(x).filter(function(y){return y.length>2;}).some(function(y){ return new RegExp('\\b'+y.replace(/(ing|s|y)$/,'').slice(0,Math.max(3,y.length-3)),'i').test(t); }); }).length;
+      c.push({t:'Nói về các tranh: '+n+'/'+L.length,s:n>=3?'ok':n?'maybe':'no'}); }
+    if(p||/\bwhy\b/i.test(q.content||'')) c.push({t:'Nêu lí do (because …)',s:RX.why.test(t)?'ok':'no'});
+    if(/something about/i.test(q.content||'')) c.push({t:'Nói ít nhất ba câu',s:w>=25?'ok':w>=14?'maybe':'no'});
+    return c;
+  }
   /* thang Cambridge English: nội suy theo bảng quy đổi điểm luyện tập của B1 Preliminary */
   var CES={reading:[[0,82],[5,102],[13,120],[23,140],[29,160],[32,170]],writing:[[0,82],[10,102],[16,120],[24,140],[34,160],[40,170]],listening:[[0,82],[5,102],[11,120],[18,140],[23,160],[25,170]],speaking:[[0,82],[7,102],[12,120],[18,140],[27,160],[30,170]]};
   function ces(k,raw){ return Math.max(102,Math.round(lin(CES[k],raw))); }
+  /* A2 Key từ 2020: bảng quy đổi điểm luyện tập của Cambridge */
+  var KCS={reading:[[0,72],[7,82],[13,100],[20,120],[28,140],[30,150]],writing:[[0,72],[8,82],[12,100],[18,120],[26,140],[30,150]],listening:[[0,72],[6,82],[11,100],[17,120],[23,140],[25,150]],speaking:[[0,72],[10,82],[18,100],[27,120],[41,140],[45,150]]};
+  function kces(k,raw){ return Math.max(82,Math.round(lin(KCS[k],raw))); }
+  function kcesLevel(x){ return x>=140?'mức B1, đạt loại A':x>=133?'mức A2, đạt loại B':x>=120?'mức A2, đạt loại C':x>=100?'mức A1, chưa đạt A2':'dưới A1'; }
   function cesLevel(x){ return x>=160?'mức B2, đạt loại Distinction':x>=153?'mức B1, đạt loại Merit':x>=140?'mức B1, đạt loại Pass':x>=120?'mức A2, chưa đạt B1':'dưới A2'; }
-  var CORE={AG:AG,petWriting:petWriting,petSpeakChecks:petSpeakChecks,hits:hits,notesOf:notesOf,samplesOf:samplesOf,ces:ces,cesLevel:cesLevel,load:load,predict:predict,writing:writing,speaking:speaking,topic:topic,sampleOf:sampleOf,words:words};
+  var CORE={ketWriting:ketWriting,ketSpeakChecks:ketSpeakChecks,kces:kces,kcesLevel:kcesLevel,AG:AG,petWriting:petWriting,petSpeakChecks:petSpeakChecks,hits:hits,notesOf:notesOf,samplesOf:samplesOf,ces:ces,cesLevel:cesLevel,load:load,predict:predict,writing:writing,speaking:speaking,topic:topic,sampleOf:sampleOf,words:words};
   if(typeof module!=='undefined'&&module.exports){ module.exports=CORE; return; }
 
   /* ================= GẮN VÀO TRANG ================= */
@@ -266,6 +319,7 @@
   function gop(a,b){ var f=function(x){return String(x||'').toLowerCase().trim();}; return b.concat(a.filter(function(x){ var o=f(x.original); return !b.some(function(y){ var z=f(y.original); return z.length>2&&(o.indexOf(z)>=0||z.indexOf(o)>=0); }); })).slice(0,14); }
   function lvl(t){ return t.subject==='ielts'||t.subject==='pet'?t.subject:'low'; }
   function isPet(t,q){ return t.subject==='pet'&&!/IELTS/i.test(t.title||'')&&!(q&&q.minWords>=140); }
+  function isKet(t){ return t.subject==='ket'; }
   function q25(x){ return Math.round(x*4)/4; }
   function pack(q,r,ratio,extra){ var mx=Number(q.points)||1, b={}; r.criteria.forEach(function(c,i){b['c'+i]=Math.round(c.score/c.max*100);}); return Object.assign({score:q25(ratio*mx),maxPoints:mx,breakdown:b,issues:[],grammarIssues:[],offline:false},extra); }
   function run(test,sub){
@@ -278,9 +332,9 @@
     });
     if(!W.length&&!S.length) return Promise.resolve();
     return model().then(function(M){
-      var J=W.map(function(x){ var r=isPet(test,x.q)?petWriting(M,x.q,x.t):writing(M,x.q,lvl(test),x.t); return lt(x.t).then(function(g){ D[x.q.id]=pack(x.q,r,r.ratio,{wordCount:words(x.t).length,grammarIssues:gop(AG(x.t),g||[]),offline:!g,rub:r}); }); });
+      var J=W.map(function(x){ var r=isPet(test,x.q)?petWriting(M,x.q,x.t):isKet(test)?ketWriting(M,x.q,x.t):writing(M,x.q,lvl(test),x.t); return lt(x.t).then(function(g){ D[x.q.id]=pack(x.q,r,r.ratio,{wordCount:words(x.t).length,grammarIssues:gop(AG(x.t),g||[]),offline:!g,rub:r}); }); });
       if(S.length){ var r=speaking(M,S,lvl(test)); J.push(lt(S.map(function(x){return x.t;}).join('\n\n'),true).then(function(g){
-        S.forEach(function(x,i){ var it=r.items[i]; if(isPet(test,x.q)) it.checks=petSpeakChecks(x.q,x.t); var m=GradingEngine.computeSpeakingMetrics(x.t,x.d); D[x.q.id]=pack(x.q,r,it.ratio,{wordCount:m.wordCount,wpm:Math.round(m.wpm),fillerCount:m.fillerCount,grammarIssues:i?[]:(g||[]),offline:!g,rub:i?{kind:'speaking',more:true,item:it,criteria:[]}:Object.assign({},r,{items:null,item:it})}); });
+        S.forEach(function(x,i){ var it=r.items[i]; if(isPet(test,x.q)) it.checks=petSpeakChecks(x.q,x.t); else if(isKet(test)) it.checks=ketSpeakChecks(x.q,x.t); var m=GradingEngine.computeSpeakingMetrics(x.t,x.d); D[x.q.id]=pack(x.q,r,it.ratio,{wordCount:m.wordCount,wpm:Math.round(m.wpm),fillerCount:m.fillerCount,grammarIssues:i?[]:(g||[]),offline:!g,rub:i?{kind:'speaking',more:true,item:it,criteria:[]}:Object.assign({},r,{items:null,item:it})}); });
       })); }
       return Promise.all(J);
     });
@@ -317,10 +371,10 @@
   App._aiBand=function(skill,qs,sub){
     var D=sub.autoDetail||{}, L=qs.filter(function(q){return q.skill===skill;}), f=function(t,b,x){ return '<div class="hint">Band '+t+' ước tính: <b style="display:inline;font-size:inherit">'+b.toFixed(1)+'</b>'+(x||'')+'</div>'; };
     if(skill==='writing'){ var b={}; L.forEach(function(q){ var a=D[q.id]&&D[q.id].rub; if(a) b[q.part]=a.band; }); if(b[1]!=null&&b[2]!=null) return f('Writing',r5((b[1]+2*b[2])/3)); }
-    if(this._mpPet){
-      var g=function(k,raw,mx,n){ var v=ces(k,raw); return '<div class="hint">'+n+' <b style="display:inline;font-size:inherit">'+(+raw.toFixed(1))+'/'+mx+'</b><br>Thang Cambridge ước tính: <b style="display:inline;font-size:inherit">'+v+'</b> ('+cesLevel(v)+')</div>'; };
-      if(skill==='writing'){ var W=L.map(function(q){return D[q.id]&&(D[q.id].rub||(D[q.id].blank&&{blank:1}));}).filter(Boolean); if(W.length>=2&&W.some(function(a){return !a.blank;})) return g('writing',W.slice(0,2).reduce(function(a,b){return a+(b.blank?0:b.criteria.reduce(function(z,c){return z+c.score;},0));},0),40,'Theo cách chấm PET:'); }
-      if(skill==='speaking'){ var y=L.map(function(q){return D[q.id]&&D[q.id].rub;}).find(function(a){return a&&a.criteria&&a.criteria.length;}); if(y){ var pt=0,mm=0; L.forEach(function(q){ var d=D[q.id]; mm+=Number(q.points)||1; pt+=(d&&d.score)||0; }); return g('speaking',pt/mm*30,30,'Quy đổi, chưa gồm phát âm:'); } }
+    if(this._mpPet||this._mpKet){
+      var kt=this._mpKet, g=function(k,raw,mx,n){ var v=kt?kces(k,raw):ces(k,raw); return '<div class="hint">'+n+' <b style="display:inline;font-size:inherit">'+(+raw.toFixed(1))+'/'+mx+'</b><br>Thang Cambridge ước tính: <b style="display:inline;font-size:inherit">'+v+'</b> ('+(kt?kcesLevel(v):cesLevel(v))+')</div>'; };
+      if(skill==='writing'){ var W=L.map(function(q){return D[q.id]&&(D[q.id].rub||(D[q.id].blank&&{blank:1}));}).filter(Boolean); if(W.length>=2&&W.some(function(a){return !a.blank;})) return g('writing',W.slice(0,2).reduce(function(a,b){return a+(b.blank?0:b.criteria.reduce(function(z,c){return z+c.score;},0));},0),kt?30:40,kt?'Theo cách chấm KET:':'Theo cách chấm PET:'); }
+      if(skill==='speaking'){ var y=L.map(function(q){return D[q.id]&&D[q.id].rub;}).find(function(a){return a&&a.criteria&&a.criteria.length;}); if(y){ var pt=0,mm=0; L.forEach(function(q){ var d=D[q.id]; mm+=Number(q.points)||1; pt+=(d&&d.score)||0; }); return g('speaking',pt/mm*(kt?45:30),kt?45:30,'Quy đổi, chưa gồm phát âm:'); } }
       return '';
     }
     if(skill==='speaking'){ var x=L.map(function(q){return D[q.id]&&D[q.id].rub;}).find(function(a){return a&&a.band!=null;}); if(x) return f('Speaking',x.band,' (chưa gồm phát âm)'); }
@@ -328,6 +382,7 @@
   };
   App._petScale=function(o){ var L=[]; ['reading','writing','listening','speaking'].forEach(function(k){ if(typeof o[k]==='number') L.push(ces(k,o[k])); }); if(L.length<4) return null; var v=Math.round(mean(L)); return {v:v,t:cesLevel(v)}; };
   App._petHint=function(k,raw,mx){ var v=ces(k,raw); return '<div class="hint">Thang Cambridge ước tính: <b style="display:inline;font-size:inherit">'+v+'</b> ('+cesLevel(v)+')</div>'; };
+  App._ketHint=function(k,raw){ var v=kces(k,raw); return '<div class="hint">Thang Cambridge ước tính: <b style="display:inline;font-size:inherit">'+v+'</b> ('+kcesLevel(v)+')</div>'; };
   App.regradeAuto=function(id){
     var db=DB.get(), s=db.submissions.find(function(x){return x.id===id;}), t=db.tests.find(function(x){return x.id===s.testId;}), self=this, b=document.getElementById('aiRegrade'); if(b){ b.disabled=true; b.textContent='Đang chấm…'; }
     var tmp={answers:s.answers,questionIds:s.questionIds,autoDetail:{}};

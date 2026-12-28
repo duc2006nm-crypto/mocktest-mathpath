@@ -14,7 +14,7 @@
     });
   }
   try{
-    fetch('co-hinh.json?v=3').then(function(r){return r.ok?r.json():null;}).then(function(j){ IMG=j; sizeImgs(); }).catch(function(){});
+    fetch('co-hinh.json?v=4').then(function(r){return r.ok?r.json():null;}).then(function(j){ IMG=j; sizeImgs(); }).catch(function(){});
     new MutationObserver(function(){ if(!imgT) imgT=setTimeout(sizeImgs,0); }).observe(document.getElementById('app'),{childList:true,subtree:true});
   }catch(e){}
   var m=/[?&]ui=(cu|moi)\b/.exec(location.search); if(m) ls('mpui',m[1]);
@@ -363,6 +363,7 @@
       if(test.subject==='ielts'&&o.n===40&&(k==='listening'||k==='reading')) x='<div class="hint">Band ước tính: <b style="display:inline;font-size:inherit">'+band(k==='listening'?BL:BR,o.ok)+'</b></div>';
       if(test.subject==='ielts'&&App._aiBand){ App._mpPet=false; x+=App._aiBand(k,qs,sub); }
       if(test.subject==='pet'&&!/IELTS/i.test(test.title||'')&&App._petHint){ if((k==='reading'&&o.n===32)||(k==='listening'&&o.n===25)) x+=App._petHint(k,o.ok,o.n); else if(k==='writing'||k==='speaking'){ App._mpPet=true; x+=App._aiBand(k,qs,sub); App._mpPet=false; } }
+      if(test.subject==='ket'&&App._ketHint){ if((k==='reading'&&o.n===30)||(k==='listening'&&o.n===25)) x+=App._ketHint(k,o.ok); else if(k==='writing'||k==='speaking'){ App._mpKet=true; x+=App._aiBand(k,qs,sub); App._mpKet=false; } }
       return '<div>'+(k==='all'?'Kết quả':skillIcon(k)+' '+skillLabel(k))+(o.n?'<b>'+o.ok+'/'+o.n+' câu đúng</b>':'<b>'+(+o.pt.toFixed(2))+'/'+o.max+' điểm</b>')+x+'</div>'; }).join('')+'</div>';
     var F=el('div','card'); F.innerHTML=box+'<div class="mp-find"><div class="mp-chips"></div></div>'+(secs.length>1?'<div class="mp-chips"></div>':'');
     var cs=$$('.mp-chips',F), fk='', fs2='';
@@ -379,12 +380,14 @@
 
   /* ================= BỔ SUNG 27/12 ================= */
   var PD={
+    ket:{reading:{1:'Biển báo, tin nhắn, email',2:'Ghép câu hỏi với ba người',3:'Bài đọc dài, 3 lựa chọn',4:'Chọn từ đúng',5:'Tự điền một từ'},writing:{6:'Email ngắn, từ 25 từ',7:'Kể chuyện theo ba tranh'},listening:{1:'Chọn tranh A, B, C',2:'Điền thông tin còn thiếu',3:'Hội thoại dài',4:'Năm đoạn ngắn',5:'Ghép người với thông tin'},speaking:{1:'Hỏi đáp về bản thân',2:'Nói về năm bức tranh'}},
     pet:{reading:{1:'Biển báo, tin nhắn, email',2:'Ghép người với bài phù hợp',3:'Bài đọc dài, 4 lựa chọn',4:'Điền câu vào bài đọc',5:'Chọn từ đúng',6:'Tự điền một từ'},writing:{1:'Email theo ghi chú',2:'Article hoặc story'},listening:{1:'Chọn tranh A, B, C',2:'Hội thoại ngắn',3:'Điền thông tin còn thiếu',4:'Phỏng vấn'},speaking:{1:'Hỏi đáp về bản thân',2:'Miêu tả ảnh',3:'Thảo luận và lựa chọn',4:'Nêu ý kiến'}},
     ielts:{writing:{1:'Tả biểu đồ, bản đồ, quy trình',2:'Bài luận 250 từ'},listening:{1:'Hội thoại đời sống',2:'Một người nói',3:'Thảo luận học tập',4:'Bài giảng'},speaking:{1:'Hỏi đáp về bản thân',2:'Nói một mình 1–2 phút',3:'Thảo luận sâu'}}
   };
   function partDesc(t,sk,p){
     if(t.subject==='ielts'&&sk==='reading'){ var q=(t.questions||[]).find(function(x){return x.skill==='reading'&&String(x.part)===String(p);}), m=q&&/Reading Passage \d+: "([^"]+)"/.exec(q.content||''); return m?m[1]:''; }
     if(t.subject==='pet'){ if(/IELTS/i.test(t.title||'')) return ''; var n=(App.getTestSkillBreakdown(t).find(function(x){return x.skill===sk;})||{parts:[]}).parts.length, std={reading:6,writing:2,listening:4,speaking:4}; if(n!==std[sk]) return ''; }
+    if(t.subject==='ket'){ var m2=(App.getTestSkillBreakdown(t).find(function(x){return x.skill===sk;})||{parts:[]}).parts.length; if(m2!==({reading:5,writing:2,listening:5,speaking:2})[sk]) return ''; }
     return (((PD[t.subject]||{})[sk]||{})[p])||'';
   }
   function buildPicker(){
